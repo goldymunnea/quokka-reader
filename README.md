@@ -3,7 +3,7 @@
 A clean, customizable EPUB, PDF, and TXT ebook reader for Android.
 
 ## Download
-[**Download Latest APK (v1.0)**](https://github.com/goldymunnea/quokka-reader/releases/latest)
+[Download Latest APK (v1.1)](https://github.com/goldymunnea/quokka-reader/releases/latest)
 
 ## Features
 - **Formats:** EPUB, PDF (with Reflow mode), and TXT
