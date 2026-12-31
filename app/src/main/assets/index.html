@@ -29,16 +29,13 @@
       setTimeout(function () { root.classList.remove('booting'); }, 4000);
     })();
   </script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="libs/lucide.min.js"></script>
+  <script src="libs/pdf.min.js"></script>
+
+  <script src="libs/jszip.min.js"></script>
+  <script src="libs/firebase-app-compat.js"></script>
+  <script src="libs/firebase-auth-compat.js"></script>
+  <script src="libs/firebase-firestore-compat.js"></script>
   <style>
     /* =========================================================================
        Google Material 3 Expressive Design Tokens
@@ -3160,6 +3157,28 @@
     }
 
   </style>
+<style id="paged-reader">
+  #pdf-container { touch-action: pan-x pan-y; }
+  #pdf-container.zoomed { align-items: flex-start; width: max-content; min-width: 100%; }
+  #reader-stage:has(#pdf-container.zoomed:not(.hidden)) { overflow-x: auto !important; }
+  #reader-stage.paged #epub-content {
+    line-height: var(--rule, 32px);
+    background-image: repeating-linear-gradient(transparent 0 calc(var(--rule, 32px) - 1px), color-mix(in srgb, currentColor 17%, transparent) calc(var(--rule, 32px) - 1px) var(--rule, 32px));
+  }
+  #reader-stage.paged #epub-content * { line-height: var(--rule, 32px) !important; }
+  #reader-stage.paged #epub-content :is(p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, div) { margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+  #reader-stage.paged #epub-content :is(p, h1, h2, h3, h4) { margin-bottom: var(--rule, 32px) !important; }
+  #reader-stage.paged #epub-content :is(h1, h2, h3) { font-size: 1.2em !important; border: 0 !important; }
+  #reader-stage.paged { overflow: hidden !important; touch-action: pan-y; padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
+  body.focus-mode #reader-stage.paged { padding-bottom: 14px !important; }
+  #reader-stage.paged #epub-container { height: 100%; min-height: 0 !important; padding: 2px 8px !important; }
+  #reader-stage.paged .reading-sheet { height: 100%; min-height: 0 !important; padding: 10px 20px 6px !important; }
+  #reader-stage.paged #epub-content { height: 100%; column-count: 1; column-gap: 48px; column-fill: auto; overflow: hidden; scroll-behavior: auto; }
+  #reader-stage.paged #epub-content img, #reader-stage.paged #epub-content svg { max-height: 60vh; max-width: 100%; break-inside: avoid; }
+  #reader-stage.paged #epub-content ~ div { display: none !important; }
+</style>
+<link rel="stylesheet" href="libs/fonts.css">
+<link rel="stylesheet" href="libs/tailwind.css">
 </head>
 <body class="flex flex-col h-full">
 
@@ -3584,6 +3603,7 @@
             <button type="button" data-set-font="sans" class="font-btn seg-btn py-2 px-2 text-xs font-medium font-sans">Sans</button>
             <button type="button" data-set-font="mono" class="font-btn seg-btn py-2 px-2 text-xs font-medium font-mono">Mono</button>
           </div>
+<div class="mt-3 text-[11px] muted">Choose the three fonts shown in the reading menu</div><div class="grid grid-cols-3 gap-1.5 mt-1.5"><select class="font-slot w-full px-2 py-2 text-xs rounded-xl border" style="background: var(--md-surface-container); color: var(--text-primary); border-color: var(--border-subtle);" aria-label="Reading menu font 1"></select><select class="font-slot w-full px-2 py-2 text-xs rounded-xl border" style="background: var(--md-surface-container); color: var(--text-primary); border-color: var(--border-subtle);" aria-label="Reading menu font 2"></select><select class="font-slot w-full px-2 py-2 text-xs rounded-xl border" style="background: var(--md-surface-container); color: var(--text-primary); border-color: var(--border-subtle);" aria-label="Reading menu font 3"></select></div>
         </div>
 
         <div class="pt-2 border-t" style="border-color: var(--border-subtle);">
@@ -4461,7 +4481,7 @@
   <script>
     // Safe PDF.js worker setup
     if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js';
     }
 
     // =========================================================================
@@ -4813,6 +4833,75 @@
     // =========================================================================
     // Preferences & Theme Application
     // =========================================================================
+    const FONT_LIBRARY = {
+      serif: ['Serif', "'Lora', Georgia, serif"],
+      sans: ['Sans', "'Plus Jakarta Sans', sans-serif"],
+      mono: ['Mono', "'JetBrains Mono', monospace"],
+      cursive: ['Cursive', "'Cedarville Cursive', cursive"],
+      caveat: ['Caveat', "'Caveat', cursive"],
+      kalam: ['Kalam', "'Kalam', cursive"],
+      patrick: ['Patrick', "'Patrick Hand', cursive"],
+      literata: ['Literata', "'Literata', serif"],
+      garamond: ['Garamond', "'EB Garamond', serif"],
+      merriweather: ['Merriweather', "'Merriweather', serif"],
+      nunito: ['Nunito', "'Nunito', sans-serif"],
+      atkinson: ['Legible', "'Atkinson Hyperlegible', sans-serif"]
+    };
+    const fontStyles = document.createElement('style');
+    fontStyles.textContent = Object.entries(FONT_LIBRARY).map(([id, f]) => `.epub-prose.font-${id} { font-family: ${f[1]}; }`).join('');
+    document.head.appendChild(fontStyles);
+
+    function fontSlots() {
+      const saved = state.prefs.fontSlots || [];
+      return ['serif', 'sans', 'cursive'].map((fallback, i) => FONT_LIBRARY[saved[i]] ? saved[i] : fallback);
+    }
+
+    function syncFontSlots() {
+      const slots = fontSlots();
+      document.querySelectorAll('.font-btn').forEach((btn) => {
+        const i = [...btn.parentNode.children].indexOf(btn);
+        const [label, family] = FONT_LIBRARY[slots[i]];
+        btn.dataset.setFont = slots[i];
+        btn.textContent = label;
+        btn.style.fontFamily = family;
+        btn.classList.remove('font-serif', 'font-sans', 'font-mono');
+      });
+      document.querySelectorAll('.font-slot').forEach((select, i) => {
+        if (!select.options.length) {
+          Object.entries(FONT_LIBRARY).forEach(([id, f]) => select.add(new Option(f[0], id)));
+          select.addEventListener('change', () => {
+            const next = fontSlots();
+            const replaced = next[i];
+            next[i] = select.value;
+            state.prefs.fontSlots = next;
+            if (state.prefs.font === replaced) state.prefs.font = select.value;
+            applyPrefs();
+            safeSet(STORE_KEY_PREFS, state.prefs);
+          });
+        }
+        select.value = slots[i];
+      });
+    }
+
+    // Keep the text sitting on the ruled lines in Page mode
+    function syncRule() {
+      const rule = Math.round((Number(state.prefs.fontSize) || 18) * 1.8);
+      epubContent.style.setProperty('--rule', rule + 'px');
+      epubContent.style.height = '';
+      if (readerStage.classList.contains('paged') && epubContent.clientHeight > rule) {
+        epubContent.style.height = Math.floor(epubContent.clientHeight / rule) * rule + 'px';
+      }
+    }
+
+    let fitted = '';
+    new ResizeObserver(() => {
+      const box = $('epub-container');
+      const size = `${box.clientWidth}x${box.clientHeight}`;
+      if (size === fitted) return;
+      fitted = size;
+      if (document.getElementById('reader-stage').classList.contains('paged')) requestAnimationFrame(syncRule);
+    }).observe(document.getElementById('epub-container'));
+
     function applyPrefs() {
       document.documentElement.setAttribute('data-theme', state.prefs.theme);
       document.documentElement.setAttribute('data-accent', state.prefs.accent || 'blue');
@@ -4830,8 +4919,10 @@
       document.documentElement.style.setProperty('--reader-line-height', state.prefs.lineHeight);
       document.documentElement.style.setProperty('--reader-max-width', state.prefs.maxWidth);
 
-      epubContent.classList.remove('font-serif', 'font-sans', 'font-mono');
+      epubContent.classList.remove(...Object.keys(FONT_LIBRARY).map(id => 'font-' + id));
       epubContent.classList.add('font-' + state.prefs.font);
+      syncFontSlots();
+      requestAnimationFrame(syncRule);
 
       $('font-size-label').textContent = state.prefs.fontSize + 'px';
       $('font-size-range').value = state.prefs.fontSize;
@@ -5862,6 +5953,7 @@
         state.currentPage = saved ? Math.min(pdfDoc.numPages, Math.max(1, saved.page)) : 1;
         state.pendingRestoreRatio = saved?.scrollRatio || 0;
         state.pdfFitWidth = true;
+        await applyZoom(false);
         rememberSignature(state.book.id, sig);
         // Extract page 1 as the PDF cover thumbnail automatically (if user hasn't set a custom cover)
         let coverDataUrl = state.covers[state.book.id] || '';
@@ -5881,7 +5973,14 @@
           idbSaveBook({ ...meta, blob: file });
         }
         enterReaderUI();
-        await renderPdfPage(state.currentPage);
+        if (state.prefs.reflowBooks?.[state.book.id]) {
+          const ratio = state.pendingRestoreRatio;
+          state.pendingRestoreRatio = 0;
+          await setPdfReflowMode(true);
+          restoreReflowPosition(ratio);
+        } else {
+          await renderPdfPage(state.currentPage);
+        }
         showToast(`Loaded PDF (${pdfDoc.numPages} pages)`);
       } catch (err) {
         showToast('Failed to open PDF file. It may be corrupted or encrypted.', true);
@@ -5954,6 +6053,7 @@
       pdfContainer.querySelectorAll('.pdf-extra-page-card').forEach(el => el.remove());
       state.loadedChapterMin = clamped;
       state.loadedChapterMax = clamped;
+      pdfCanvas.parentElement.dataset.pdfPage = String(clamped);
 
       const zoomFitBtn = $('btn-zoom-fit');
       if (zoomFitBtn) zoomFitBtn.textContent = Math.round(state.pdfScale * 100) + '%';
@@ -5961,7 +6061,8 @@
         const r = state.pendingRestoreRatio;
         state.pendingRestoreRatio = 0;
         updateNavigationUI();
-        restoreScrollPosition(r);
+        if (state.prefs.infiniteScroll) appendNextPdfPageIfNeeded(true).then(() => restoreReflowPosition(r));
+        else restoreScrollPosition(r);
       } else {
         readerStage.scrollTop = 0;
         updateNavigationUI();
@@ -6390,6 +6491,7 @@
       await ensureEpubChapterLoaded(clamped);
       if (!state.book || state.book.id !== targetBookId) return;
 
+      syncPaged();
       state.currentPage = clamped;
       state.loadedChapterMin = clamped;
       state.loadedChapterMax = clamped;
@@ -6402,6 +6504,8 @@
       } else {
         const chapter = state.book.chapters[clamped - 1];
         epubContent.innerHTML = chapter.html || '';
+        syncRule();
+        epubContent.scrollLeft = 0;
         applyHiddenWordsFilter(epubContent);
         applyStyliseFormatting(epubContent);
         applyBookHighlightsToDOM(clamped, epubContent);
@@ -6458,9 +6562,21 @@
     // =========================================================================
     function goToPage(pageNum) {
       if (!state.book) return;
-      if (state.book.type === 'pdf') renderPdfPage(pageNum);
-      else renderEpubChapter(pageNum);
+      const rendering = state.book.type === 'pdf' ? renderPdfPage(pageNum) : renderEpubChapter(pageNum);
       if (window.innerWidth < 768) toggleSidebar(false);
+      return rendering;
+    }
+
+    function pdfChapter() {
+      if (state.book?.type !== 'pdf' || !state.book.toc?.length) return null;
+      const list = [...state.book.toc].sort((a, b) => a.page - b.page);
+      let index = -1;
+      list.forEach((entry, i) => { if (entry.page <= state.currentPage) index = i; });
+      if (index < 0) return null;
+      const start = list[index].page;
+      const next = list.find(entry => entry.page > start);
+      const end = next ? next.page : state.book.total + 1;
+      return { label: list[index].label, number: index + 1, start, length: Math.max(1, end - start) };
     }
 
     function updateNavigationUI() {
@@ -6481,6 +6597,12 @@
         bottomMeta.textContent = `${total} sections`;
       } else {
         bottomMeta.textContent = `Page ${cur} of ${total}`;
+        // PDFs that list chapters show the chapter name instead of page numbers
+        const chapter = pdfChapter();
+        epubChapterInfo.textContent = chapter ? formatChapterIndexLabel(chapter.label, chapter.number) : '';
+        epubChapterInfo.classList.toggle('hidden', !chapter);
+        pdfPageJump.classList.toggle('hidden', !!chapter);
+        pdfPageJump.classList.toggle('flex', !chapter);
       }
 
       progressFill.style.width = `${pct}%`;
@@ -6494,7 +6616,32 @@
       updateBookmarkIcon();
     }
 
+    const reflowScrolling = () => state.book?.type === 'pdf' && state.prefs.infiniteScroll;
+    const pdfSections = () => state.book.reflowMode ? epubContent.querySelectorAll('.pdf-reflow-section') : pdfContainer.querySelectorAll('.page-card');
+    function reflowAnchor() {
+      const stage = readerStage.getBoundingClientRect();
+      const anchorY = stage.top + Math.min(180, stage.height * 0.25);
+      const section = [...pdfSections()].find(s => Number(s.dataset.pdfPage) === state.currentPage);
+      return section ? { anchorY, box: section.getBoundingClientRect() } : null;
+    }
+    function restoreReflowPosition(ratio) {
+      if (!ratio) return;
+      if (!reflowScrolling()) return restoreScrollPosition(ratio);
+      setTimeout(() => {
+        const at = reflowAnchor();
+        if (at) readerStage.scrollTop += at.box.top + ratio * at.box.height - at.anchorY;
+      }, 200);
+    }
+
     function getCurrentScrollRatio() {
+      if (reflowScrolling()) {
+        const at = reflowAnchor();
+        return at ? Math.max(0, Math.min(1, (at.anchorY - at.box.top) / Math.max(1, at.box.height))) : 0;
+      }
+      if (isPaged()) {
+        const max = epubContent.scrollWidth - epubContent.clientWidth;
+        return max <= 10 ? 0 : Math.max(0, Math.min(1, epubContent.scrollLeft / max));
+      }
       const maxScroll = readerStage.scrollHeight - readerStage.clientHeight;
       if (maxScroll <= 10) return 0;
       return Math.max(0, Math.min(1, readerStage.scrollTop / maxScroll));
@@ -6537,7 +6684,8 @@
         setTimeout(() => {
           const maxScroll = readerStage.scrollHeight - readerStage.clientHeight;
           if (maxScroll > 10) {
-            readerStage.scrollTop = Math.round(ratio * maxScroll);
+            if (isPaged()) showPage(Math.round(ratio * lastPage()));
+            else readerStage.scrollTop = Math.round(ratio * maxScroll);
           }
           updateChapterScrollProgress();
         }, 80);
@@ -8165,7 +8313,7 @@
       let pct = 0;
       const sections = (state.book.type === 'epub' && state.prefs.infiniteScroll)
         ? epubContent.querySelectorAll('.infinite-chapter-section')
-        : null;
+        : (reflowScrolling() ? pdfSections() : null);
 
       if (sections && sections.length > 0) {
         const stageRect = readerStage.getBoundingClientRect();
@@ -8179,7 +8327,7 @@
           else break;
         }
 
-        const activeCh = Number(activeSection.dataset.chapter);
+        const activeCh = Number(activeSection.dataset.chapter || activeSection.dataset.pdfPage);
         if (activeCh && activeCh !== state.currentPage) {
           state.currentPage = activeCh;
           updateNavigationUI();
@@ -8207,7 +8355,10 @@
         }
       }
 
+      if (isPaged()) pct = lastPage() ? Math.min(100, (pageIndex() / lastPage()) * 100) : 100;
       noteChapterPosition(pct);
+      const chapter = pdfChapter();
+      if (chapter) pct = Math.min(100, ((state.currentPage - chapter.start + pct / 100) / chapter.length) * 100);
       fill.style.width = pct.toFixed(1) + '%';
       line.style.width = pct.toFixed(1) + '%';
       const miniFill = $('mini-progress-fill');
@@ -8265,6 +8416,7 @@
         if (Boolean(state.prefs.infiniteScroll) === wantScroll) return;
         state.prefs.infiniteScroll = wantScroll;
         applyPrefs();
+        syncPaged();
         if (!state.book) return;
 
         const keepScroll = readerStage.scrollTop;
@@ -8460,11 +8612,251 @@
       }
     }, { passive: true });
 
+    // Page mode: one screen of text at a time, with a curl that follows the finger
+    const PAGE_GAP = 48;
+    const isPaged = () => readerStage.classList.contains('paged');
+    function syncPaged() {
+      readerStage.classList.toggle('paged', !state.prefs.infiniteScroll && state.book?.type === 'epub');
+    }
+    const pageStep = () => epubContent.clientWidth + PAGE_GAP;
+    const lastPage = () => Math.max(0, Math.round((epubContent.scrollWidth - epubContent.clientWidth) / pageStep()));
+    const pageIndex = () => Math.round(epubContent.scrollLeft / pageStep());
+    function showPage(i) {
+      epubContent.scrollLeft = Math.max(0, Math.min(lastPage(), i)) * pageStep();
+    }
+
+    let pageSaveTimer = null;
+    epubContent.addEventListener('scroll', () => {
+      if (!isPaged()) return;
+      clearTimeout(pageSaveTimer);
+      pageSaveTimer = setTimeout(() => {
+        if (!isPaged() || !state.book) return;
+        showPage(pageIndex());
+        updateChapterScrollProgress();
+        saveProgress(true);
+      }, 180);
+    }, { passive: true });
+
+    let turn = null;
+
+    // Freeze a copy of the page card, then move the real reader underneath it
+    function startTurn(delta, startY) {
+      if (turn || !state.book || state.prefs.infiniteScroll) return null;
+      const chapter = state.currentPage, page = isPaged() ? pageIndex() : 0;
+      const inside = isPaged() && (delta > 0 ? page < lastPage() : page > 0);
+      if (!inside && (chapter + delta < 1 || chapter + delta > state.book.total)) return null;
+
+      // animate only the page itself, not the margins around it
+      const card = readerStage.querySelector(isPaged() ? '.reading-sheet' : '.page-card') || readerStage;
+      const stage = readerStage.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      const left = Math.max(box.left, stage.left), top = Math.max(box.top, stage.top);
+      const rect = { left, top, width: Math.min(box.right, stage.right) - left, height: Math.min(box.bottom, stage.bottom) - top };
+      const rgb = getComputedStyle(isPaged() ? card : document.body).backgroundColor.match(/[\d.]+/g);
+      const ink = rgb && rgb[3] !== '0' ? rgb.slice(0, 3).join(',') : '255,255,255';
+
+      const make = (css) => {
+        const el = document.createElement('div');
+        el.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;' + css;
+        return el;
+      };
+      const root = make('');
+      root.setAttribute('aria-hidden', 'true');
+      root.style.cssText += `position:fixed;left:${left}px;top:${top}px;width:${rect.width}px;height:${rect.height}px;z-index:60;`;
+      const clipped = `overflow:hidden;border-radius:${getComputedStyle(card).borderRadius};`;
+      const copyPage = () => {
+        const copy = readerStage.cloneNode(true);
+        copy.style.cssText += `;position:absolute;left:${stage.left - left}px;top:${stage.top - top}px;width:${stage.width}px;height:${stage.height}px;margin:0;overflow:hidden;scroll-behavior:auto;`;
+        copy.querySelector('.reading-sheet')?.style.setProperty('background', `rgb(${ink})`, 'important');
+        return copy;
+      };
+      const front = make(clipped);     // flat part of the page
+      const shadow = make(clipped);    // shadow cast on the next page
+      const lift = make('filter:drop-shadow(0 0 14px rgba(0,0,0,.35));');
+      const flap = make('transform-origin:0 0;');  // the folded-over back of the page
+      const frontCopy = copyPage();
+      const veil = make('');
+      front.append(frontCopy);
+      const gap = parseFloat(epubContent.style.getPropertyValue('--rule')) || 30;
+      flap.append(make(`background:repeating-linear-gradient(rgba(120,110,100,0) 0 ${gap - 1}px, rgba(120,110,100,.18) ${gap - 1}px ${gap}px),rgb(${ink});`), veil);
+      lift.append(flap);
+      root.append(front, shadow, lift);
+      readerStage.parentNode.append(root);
+      for (const copy of [frontCopy]) {
+        copy.scrollTop = readerStage.scrollTop;
+        const text = copy.querySelector('#epub-content');
+        if (text) text.scrollLeft = epubContent.scrollLeft;
+        readerStage.querySelectorAll('canvas').forEach((c, i) => {
+          const target = copy.querySelectorAll('canvas')[i];
+          if (target && c.width) target.getContext('2d').drawImage(c, 0, 0);
+        });
+      }
+
+      const move = async () => {
+        if (inside) return showPage(page + delta);
+        await goToPage(chapter + delta);
+        if (isPaged()) showPage(delta > 0 ? 0 : lastPage());
+      };
+      const back = async () => {
+        if (!inside) await goToPage(chapter);
+        if (isPaged()) showPage(page);
+      };
+      // where the finger started decides which corner lifts
+      const at = startY === undefined ? 0.85 : (startY - top) / rect.height;
+      const corner = at < 0.33 ? 'top' : at > 0.67 ? 'bottom' : 'edge';
+      turn = { delta, rect, root, front, shadow, flap, veil, ink, corner, dy: 0, back, p: 0, done: false, ready: Promise.resolve(move()) };
+      drawTurn(0);
+      return turn;
+    }
+
+    // Keep only the part of a shape on one side of the fold line
+    function clipShape(points, side) {
+      const out = [];
+      points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length], da = side(a), db = side(b);
+        if (da >= 0) out.push(a);
+        if (da * db < 0) out.push([a[0] + (b[0] - a[0]) * da / (da - db), a[1] + (b[1] - a[1]) * da / (da - db)]);
+      });
+      return out;
+    }
+
+    // Soften any page corner inside a shape, the way lifted paper curves
+    function roundShape(points, W, H, radius) {
+      return points.flatMap((v, i) => {
+        const isCorner = (Math.abs(v[0]) < 1 || Math.abs(v[0] - W) < 1) && (Math.abs(v[1]) < 1 || Math.abs(v[1] - H) < 1);
+        if (!isCorner) return [v];
+        const toward = (o) => {
+          const d = Math.hypot(o[0] - v[0], o[1] - v[1]) || 1;
+          const t = Math.min(radius, d * 0.45) / d;
+          return [v[0] + (o[0] - v[0]) * t, v[1] + (o[1] - v[1]) * t];
+        };
+        const a = toward(points[(i + points.length - 1) % points.length]);
+        const b = toward(points[(i + 1) % points.length]);
+        return Array.from({ length: 9 }, (_, n) => {
+          const t = n / 8, u = 1 - t;
+          return [u * u * a[0] + 2 * u * t * v[0] + t * t * b[0], u * u * a[1] + 2 * u * t * v[1] + t * t * b[1]];
+        });
+      });
+    }
+
+    function drawTurn(p) {
+      const { delta, rect, front, shadow, flap, veil, ink, corner, dy } = turn;
+      turn.p = p;
+      const W = rect.width, H = rect.height, forward = delta > 0;
+      const flip = (pt) => forward ? pt : [W - pt[0], pt[1]];
+      const cy = corner === 'top' ? 0 : corner === 'bottom' ? H : H / 2;
+
+      // where the lifted corner has been pulled to
+      let px = W - 2 * W * p, py = cy;
+      if (corner !== 'edge') {
+        const inward = corner === 'top' ? 1 : -1;
+        const pull = Math.max(0, dy * inward) * (1 - p);
+        py = cy + inward * (Math.sin(Math.PI * p) * H * 0.16 + pull);
+      }
+      // paper cannot stretch away from the spine
+      const reach = Math.hypot(px, py - cy);
+      if (reach > W) { px *= W / reach; py = cy + (py - cy) * W / reach; }
+
+      const C = flip([W, cy]), P = flip([px, py]);
+      const length = Math.hypot(C[0] - P[0], C[1] - P[1]);
+      const page = [[0, 0], [W, 0], [W, H], [0, H]];
+      const shape = (pts) => pts.length > 2 ? `polygon(${pts.map(q => `${q[0]}px ${q[1]}px`).join(',')})` : 'inset(50% 50% 50% 50%)';
+      if (length < 1) {
+        front.style.clipPath = 'none';
+        flap.style.clipPath = shadow.style.clipPath = shape([]);
+        return;
+      }
+      const nx = (C[0] - P[0]) / length, ny = (C[1] - P[1]) / length;
+      const mx = (C[0] + P[0]) / 2, my = (C[1] + P[1]) / 2;
+      const side = (q) => (q[0] - mx) * nx + (q[1] - my) * ny;
+      const folded = clipShape(page, side);
+      front.style.clipPath = shape(clipShape(page, q => -side(q)));
+
+      // mirror the folded part across the crease, so its print turns over with it
+      const k = mx * nx + my * ny;
+      flap.style.transform = `matrix(${1 - 2 * nx * nx},${-2 * nx * ny},${-2 * nx * ny},${1 - 2 * ny * ny},${2 * k * nx},${2 * k * ny})`;
+      const curved = shape(roundShape(folded, W, H, 14 + 80 * Math.sin(Math.PI * p)));
+      flap.style.clipPath = curved;
+
+      const angle = Math.atan2(nx, -ny);
+      const span = Math.abs(W * Math.sin(angle)) + Math.abs(H * Math.cos(angle));
+      const s = (mx - W / 2) * nx + (my - H / 2) * ny + span / 2;
+      const curl = Math.max(14, Math.min(70, length * 0.16));
+      veil.style.background = `linear-gradient(${angle}rad, rgba(0,0,0,.20) ${s}px, rgba(255,255,255,.55) ${s + curl * 0.5}px, rgba(255,255,255,0) ${s + curl * 1.6}px, rgba(0,0,0,.06) 100%)`;
+      shadow.style.clipPath = shape(folded);
+      shadow.style.background = `linear-gradient(${angle}rad, rgba(0,0,0,.30) ${s}px, rgba(0,0,0,0) ${s + curl}px)`;
+    }
+
+    // Finish the turn, or let the page fall back
+    function endTurn(commit) {
+      if (!turn || turn.done) return;
+      const current = turn;
+      current.done = true;
+      const from = current.p, to = commit ? 1 : 0, duration = 120 + 300 * Math.abs(to - from);
+      let start = null;
+      const step = (now) => {
+        if (start === null) start = now;
+        const t = Math.min(1, (now - start) / duration);
+        drawTurn(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) return requestAnimationFrame(step);
+        current.ready
+          .then(() => commit ? null : current.back())
+          .finally(() => {
+            current.root.remove();
+            turn = null;
+          });
+      };
+      requestAnimationFrame(step);
+    }
+
+    function turnPage(delta) {
+      if (startTurn(delta)) endTurn(true);
+    }
+
+    function turnChapter(delta) {
+      const target = state.currentPage + delta;
+      if (!state.book || target < 1 || target > state.book.total) return;
+      if (state.prefs.infiniteScroll) return goToPage(target);
+      if (isPaged()) showPage(delta > 0 ? lastPage() : 0);
+      turnPage(delta);
+    }
+
+    let drag = null;
+    readerStage.addEventListener('touchstart', (e) => {
+      drag = !turn && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, last: e.touches[0].clientX, at: performance.now(), speed: 0 } : null;
+    }, { passive: true });
+    readerStage.addEventListener('touchmove', (e) => {
+      if (!drag || !state.book || state.prefs.infiniteScroll || e.touches.length !== 1) return;
+      const x = e.touches[0].clientX, dx = x - drag.x, dy = e.touches[0].clientY - drag.y;
+      if (!drag.delta) {
+        const zoomed = !isPaged() && readerStage.scrollWidth > readerStage.clientWidth + 5;
+        if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3 || zoomed) return;
+        if (String(window.getSelection() || '').trim() || !startTurn(dx < 0 ? 1 : -1, drag.y)) { drag = null; return; }
+        drag.delta = turn.delta;
+      }
+      e.preventDefault();
+      const now = performance.now();
+      drag.speed = (x - drag.last) / Math.max(1, now - drag.at);
+      drag.last = x;
+      drag.at = now;
+      turn.dy = dy;
+      drawTurn(Math.max(0, Math.min(1, (-dx * drag.delta) / turn.rect.width)));
+    }, { passive: false });
+    const release = (cancelled) => {
+      if (drag && drag.delta && turn) {
+        const flick = -drag.speed * drag.delta > 0.35;
+        endTurn(!cancelled && (flick || turn.p > 0.4));
+      }
+      drag = null;
+    };
+    readerStage.addEventListener('touchend', () => release(false), { passive: true });
+    readerStage.addEventListener('touchcancel', () => release(true), { passive: true });
+
     // Pagination & Zoom
-    $('btn-prev').addEventListener('click', () => goToPage(state.currentPage - 1));
-    $('btn-next').addEventListener('click', () => goToPage(state.currentPage + 1));
-    $('btn-epub-prev-inline').addEventListener('click', () => goToPage(state.currentPage - 1));
-    $('btn-epub-next-inline').addEventListener('click', () => goToPage(state.currentPage + 1));
+    $('btn-prev').addEventListener('click', () => turnChapter(-1));
+    $('btn-next').addEventListener('click', () => turnChapter(1));
+    $('btn-epub-prev-inline').addEventListener('click', () => turnChapter(-1));
+    $('btn-epub-next-inline').addEventListener('click', () => turnChapter(1));
 
     pageInput.addEventListener('change', () => {
       const val = parseInt(pageInput.value, 10);
@@ -8486,6 +8878,110 @@
       renderPdfPage(state.currentPage);
     });
 
+    // PDF zoom buttons, pinch to zoom, and a zoom lock
+    const zoomBar = document.createElement('div');
+    zoomBar.id = 'pdf-zoom-bar';
+    zoomBar.className = 'glass-strong';
+    zoomBar.style.cssText = 'position:fixed;right:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:45;display:none;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:999px;';
+    zoomBar.innerHTML = ['open:search:Zoom options', 'in:plus:Zoom in', 'out:minus:Zoom out', 'lock:unlock:Lock zoom'].map((item) => {
+      const [id, icon, title] = item.split(':');
+      return `<button type="button" data-zoom="${id}" class="p-2 btn-ghost" title="${title}" aria-label="${title}"><i data-lucide="${icon}" class="w-4 h-4"></i></button>`;
+    }).join('');
+    document.body.appendChild(zoomBar);
+
+    // closed: just the magnifier. Fades when idle, and folds back up later
+    zoomBar.style.transition = 'opacity .4s';
+    let zoomOpen = false, fadeTimer = null, closeTimer = null;
+    function setZoomOpen(open) {
+      zoomOpen = open;
+      zoomBar.querySelectorAll('button').forEach((b) => {
+        b.style.display = (b.dataset.zoom === 'open') === open ? 'none' : '';
+      });
+      wakeZoomBar();
+    }
+    function wakeZoomBar() {
+      clearTimeout(fadeTimer);
+      clearTimeout(closeTimer);
+      zoomBar.style.opacity = '1';
+      fadeTimer = setTimeout(() => { zoomBar.style.opacity = '0.35'; }, 3000);
+      if (zoomOpen) closeTimer = setTimeout(() => setZoomOpen(false), 7000);
+    }
+    zoomBar.addEventListener('touchstart', wakeZoomBar, { passive: true });
+
+    const zoomSaved = () => state.prefs.pdfZoom?.[state.book.id] || {};
+    const fitScale = async () => {
+      const page = await state.book.pdfDoc.getPage(state.currentPage);
+      const width = Math.max(320, (readerStage.clientWidth || window.innerWidth) - 36);
+      return Math.min(2.0, Math.max(0.5, width / page.getViewport({ scale: 1 }).width));
+    };
+    function showZoomState() {
+      if (!state.book) return;
+      const { locked = false } = zoomSaved();
+      const lock = zoomBar.querySelector('[data-zoom="lock"]');
+      lock.innerHTML = `<i data-lucide="${locked ? 'lock' : 'unlock'}" class="w-4 h-4"></i>`;
+      lock.style.color = locked ? 'var(--md-primary)' : '';
+      zoomBar.querySelectorAll('[data-zoom="in"], [data-zoom="out"]').forEach(b => { b.disabled = locked; b.style.opacity = locked ? .35 : 1; });
+      refreshIcons();
+    }
+    function saveZoom(change) {
+      state.prefs.pdfZoom = { ...(state.prefs.pdfZoom || {}), [state.book.id]: { ...zoomSaved(), ...change } };
+      safeSet(STORE_KEY_PREFS, state.prefs);
+      showZoomState();
+    }
+    // zoom is stored relative to "fit to width" (100%)
+    async function applyZoom(render = true) {
+      const { zoom = 1 } = zoomSaved();
+      state.pdfFitWidth = zoom === 1;
+      if (!state.pdfFitWidth) state.pdfScale = (await fitScale()) * zoom;
+      pdfContainer.classList.toggle('zoomed', zoom > 1);
+      if (render) await renderPdfPage(state.currentPage);
+    }
+    function setZoom(zoom) {
+      if (zoomSaved().locked) return;
+      saveZoom({ zoom: Math.round(Math.max(0.6, Math.min(4, zoom)) * 100) / 100 });
+      applyZoom();
+    }
+    zoomBar.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-zoom]')?.dataset.zoom;
+      const { zoom = 1, locked = false } = zoomSaved();
+      if (!action) return;
+      if (action === 'open') return setZoomOpen(true);
+      wakeZoomBar();
+      if (action === 'in') setZoom(zoom * 1.25);
+      else if (action === 'out') setZoom(zoom / 1.25);
+      else if (action === 'lock') saveZoom({ locked: !locked });
+    });
+
+    let pinch = null;
+    const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    pdfContainer.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2 && !zoomSaved().locked) pinch = { from: spread(e.touches), ratio: 1 };
+    }, { passive: true });
+    pdfContainer.addEventListener('touchmove', (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      pinch.ratio = spread(e.touches) / pinch.from;
+      pdfContainer.style.transform = `scale(${pinch.ratio})`;
+    }, { passive: false });
+    const endPinch = () => {
+      if (!pinch) return;
+      const { ratio } = pinch;
+      pinch = null;
+      pdfContainer.style.transform = '';
+      if (Math.abs(ratio - 1) > 0.05) setZoom((zoomSaved().zoom || 1) * ratio);
+    };
+    pdfContainer.addEventListener('touchend', endPinch);
+    pdfContainer.addEventListener('touchcancel', endPinch);
+
+    // show the zoom bar only while original PDF pages are on screen
+    new ResizeObserver(() => {
+      const visible = state.book?.type === 'pdf' && pdfContainer.offsetHeight > 0;
+      const appearing = visible && zoomBar.style.display === 'none';
+      zoomBar.style.display = visible ? 'flex' : 'none';
+      if (visible) showZoomState();
+      if (appearing) setZoomOpen(false);
+    }).observe(pdfContainer);
+
     // Resize debounce for PDF fit-width
     let resizeTimer = null;
     window.addEventListener('resize', () => {
@@ -8502,8 +8998,8 @@
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea') return;
 
-      if (e.key === 'ArrowLeft') goToPage(state.currentPage - 1);
-      else if (e.key === 'ArrowRight') goToPage(state.currentPage + 1);
+      if (e.key === 'ArrowLeft') state.prefs.infiniteScroll ? goToPage(state.currentPage - 1) : turnPage(-1);
+      else if (e.key === 'ArrowRight') state.prefs.infiniteScroll ? goToPage(state.currentPage + 1) : turnPage(1);
       else if (e.key.toLowerCase() === 'b') toggleBookmark();
       else if (e.key.toLowerCase() === 'f') setFocusMode(!state.focusMode);
       else if (e.key === '/') {
@@ -9862,6 +10358,8 @@
     function setPdfReflowMode(enabled) {
       if (!state.book || state.book.type !== 'pdf') return;
       state.book.reflowMode = enabled;
+      state.prefs.reflowBooks = { ...(state.prefs.reflowBooks || {}), [state.book.id]: enabled };
+      safeSet(STORE_KEY_PREFS, state.prefs);
       pdfContainer.classList.toggle('hidden', enabled);
       epubContainer.classList.toggle('hidden', !enabled);
       epubTypoControls.classList.toggle('hidden', !enabled);
@@ -9871,8 +10369,8 @@
       if (chk) chk.checked = enabled;
 
       if (enabled) {
-        renderPdfReflowPage(state.currentPage);
         showToast('Reflow text view on — all fonts & Stylise active');
+        return renderPdfReflowPage(state.currentPage);
       } else {
         renderPdfPage(state.currentPage);
         showToast('Original PDF page view');
@@ -10973,6 +11471,10 @@
         const topBuffer = stageRect.top + stageRect.height * 0.22;
         const bottomBuffer = stageRect.bottom - stageRect.height * 0.30;
         if (wordRect.top < topBuffer || wordRect.bottom > bottomBuffer) {
+          if (isPaged()) {
+            const offset = wordRect.left - epubContent.getBoundingClientRect().left;
+            if (offset < 0 || offset >= epubContent.clientWidth) showPage(pageIndex() + Math.floor(offset / pageStep()));
+          }
           const target = readerStage.scrollTop + (wordRect.top - stageRect.top) - stageRect.height * 0.32;
           readerStage.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
         }
